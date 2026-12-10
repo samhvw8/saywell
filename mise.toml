@@ -1,0 +1,27 @@
+[tools]
+go = "1.24"
+
+[tasks.build]
+description = "Build bin/saywell"
+run = "go build -o bin/saywell ."
+
+[tasks.install]
+description = "Build bin/saywell and symlink ~/.local/bin/saywell"
+run = """
+go build -o bin/saywell .
+mkdir -p ~/.local/bin
+ln -sf "$PWD/bin/saywell" ~/.local/bin/saywell
+"""
+
+[tasks.test]
+run = "go test -race ./..."
+
+[tasks.vet]
+run = "go vet ./... && GOOS=linux go vet ./..."
+
+[tasks.fmt-check]
+run = "test -z \"$(gofmt -l .)\" || { gofmt -l .; exit 1; }"
+
+[tasks.check]
+description = "gofmt, vet (macOS + Linux), race tests"
+depends = ["fmt-check", "vet", "test"]
