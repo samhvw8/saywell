@@ -25,3 +25,19 @@ run = "test -z \"$(gofmt -l .)\" || { gofmt -l .; exit 1; }"
 [tasks.check]
 description = "gofmt, vet (macOS + Linux), race tests"
 depends = ["fmt-check", "vet", "test"]
+
+[tasks.release]
+description = "Tag v<version> and publish a GitHub release with macOS and Linux binaries"
+depends = ["check"]
+run = '''
+set -e
+v=$(sed -n 's/^const version = "\(.*\)"/\1/p' main.go)
+rm -rf dist && mkdir dist
+for p in darwin/arm64 darwin/amd64 linux/amd64 linux/arm64; do
+  os=${p%/*}; arch=${p#*/}; d=dist/saywell_${v}_${os}_${arch}
+  mkdir "$d" && GOOS=$os GOARCH=$arch CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o "$d/saywell" . && cp README.md LICENSE "$d/"
+  tar -C dist -czf "$d.tar.gz" "$(basename "$d")" && rm -rf "$d"
+done
+(cd dist && shasum -a 256 *.tar.gz > checksums.txt)
+gh release create "v$v" dist/*.tar.gz dist/checksums.txt --title "v$v" --generate-notes
+'''
